@@ -12,8 +12,13 @@ const nom = i => esc(T.equipes[i]);
 const sets = m => m.sets.map(s => s.join("-")).join(", ");
 const table = (tetes, lignes) => `<div class="table"><table><tr>${tetes.map(t => `<th>${t}</th>`).join("")}</tr>${lignes.map(l => `<tr>${l.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")}</table></div>`;
 
+// match terminé : vainqueur en premier, scores dans le même ordre (copie, l'original reste inchangé)
+function vainqueurDevant(m) {
+  const r = m.fini && issue(m);
+  return r && r[0] === m.b ? { ...m, a: m.b, b: m.a, sets: m.sets.map(([x, y]) => [y, x]) } : m;
+}
 function planning(liste) {
-  return table(["Heure", "Terrain", "Match", "Arbitre", "Score"], liste.map(m =>
+  return table(["Heure", "Terrain", "Match", "Arbitre", "Score"], liste.map(vainqueurDevant).map(m =>
     [m.h, m.t, `${m.f ? m.f + " : " : ""}${nom(m.a)} contre ${nom(m.b)}`, m.arb >= 0 ? nom(m.arb) : "", sets(m) + (m.fini ? "" : m.sets.length ? " (en cours)" : "")]));
 }
 function rang(p, n) {
