@@ -13,11 +13,11 @@ const decisif = () => M.sets.length === 2 * M.gagnants - 2;
 
 function dessiner() {
   const d = code ? "" : "disabled hidden";
-  $("#vue").innerHTML = `<div class="score">${[0, 1].map(k => `<div class="${k === (M.inv ? 1 : 0) ? "locaux" : "visiteurs"}"><h2>${esc(M.noms[k])}${M.service === k ? " 🏐" : ""}</h2><button class="pts" ${code ? "" : "disabled"} onclick="point(${k})" aria-label="Ajouter un point">${M.pts[k]}</button>
+  $("#vue").innerHTML = `<div class="score">${[0, 1].map(k => `<div class="${k === (M.inv ? 1 : 0) ? "locaux" : "visiteurs"}"><h2 id="h${k}">${esc(M.noms[k])}${M.service === k ? " 🏐" : ""}</h2><button class="pts" ${code ? "" : "disabled"} onclick="point(${k})" aria-label="Ajouter un point">${M.pts[k]}</button>
    <p class="sets">Sets <b>${gagnes(k)}</b></p><p>Temps morts</p><p class="ronds">${[0, 1].map(i => `<button data-k="${k}" data-i="${i}" class="rond${i < M.tm[k] ? " plein" : ""}" ${code && i >= M.tm[k] ? "" : "disabled"} onclick="tempsMort(${k})" aria-label="Temps mort ${i + 1}"></button>`).join("")}</p></div>`).join("")}</div>
    <h2 id="chrono"></h2><p class="detail">${M.sets.map(s => s.join("-")).join("  |  ")}</p>` + (code ? `
    <p><button onclick="annuler()">Annuler l'action</button> <button onclick="faire(()=>M.pause=null)">Reprendre le jeu</button> <button onclick="faire(inverser)">Changer de côté</button></p>
-   <p><input id="n0" value="${esc(M.noms[0])}"> <input id="n1" value="${esc(M.noms[1])}"> <label>Sets gagnants <input type="number" id="sg" value="${M.gagnants}" min="1" max="3"></label> <button onclick="nouveau()">Nouveau match</button></p>`
+   <p><input id="n0" value="${esc(M.noms[0])}" onchange="renommer(0,this.value)"> <input id="n1" value="${esc(M.noms[1])}" onchange="renommer(1,this.value)"> <label>Sets gagnants <input type="number" id="sg" value="${M.gagnants}" min="1" max="3"></label> <button onclick="nouveau()">Nouveau match</button></p>`
    : `<p><input type="password" id="code" placeholder="Code arbitre"> <button onclick="entrer()">Arbitrer</button></p>`);
   chrono();
 }
@@ -37,8 +37,9 @@ function chrono() {
   e.textContent = M.fini ? "Match terminé" : p ? `${p.nom} : ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}` : "";
 }
 function pause(nom, sec) { M.pause = { nom, fin: Date.now() + sec * 1000 }; }
-function publier() {
-  dessiner(); attente++;
+function publier(redessiner = true) {
+  if (redessiner) dessiner();
+  attente++;
   const etat = JSON.parse(JSON.stringify(M));
   file = file.then(() => envoyer({ action: "match", code, etat })).then(() => alerte(""))
     .catch(e => alerte("Non enregistré : " + e.message)).finally(() => attente--);
@@ -64,6 +65,13 @@ function nouveau() {
   const noms = [$("#n0").value, $("#n1").value], g = +$("#sg").value;
   const inv = M.inv;
   faire(() => { M = neuf(); M.noms = noms; M.gagnants = g; M.inv = inv; });
+}
+// met à jour le nom sans redessiner, pour ne pas fermer le clavier
+function renommer(k, nom) {
+  histo.push(JSON.stringify(M));
+  M.noms[k] = nom;
+  $("#h" + k).textContent = nom + (M.service === k ? " 🏐" : "");
+  publier(false);
 }
 async function entrer() {
   const c = $("#code").value;
