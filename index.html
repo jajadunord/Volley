@@ -96,12 +96,12 @@ function point(id, k, d) {
 function finSet(id) {
   const m = T.matchs[id], s = m.sets[m.sets.length - 1];
   if (!s || Math.max(...s) < T.cible || Math.abs(s[0] - s[1]) < 2) return alert(`Set non terminé : ${T.cible} points et 2 d'écart.`);
-  if (Math.max(...gagnesPar(m)) >= T.gagnants) return alert("Match gagné : utilisez « Terminer le match ».");
+  if (T.fixe ? m.sets.length >= 2 : Math.max(...gagnesPar(m)) >= T.gagnants) return alert("Match fini : utilisez « Terminer le match ».");
   m.sets.push([0, 0]); sauverScore(m);
 }
 function terminer(id) {
   const m = T.matchs[id];
-  if (Math.max(...gagnesPar(m)) < T.gagnants && !confirm("Le nombre de sets gagnants n'est pas atteint. Terminer quand même ?")) return;
+  if ((T.fixe ? m.sets.length < 2 : Math.max(...gagnesPar(m)) < T.gagnants) && !confirm("Le nombre de sets prévu n'est pas atteint. Terminer quand même ?")) return;
   if (!m.sets.length) return;
   m.fini = true; sauverScore(m);
 }
@@ -119,12 +119,12 @@ function gestion(el) {
   el.innerHTML = `<h2>Créer le planning</h2><p>Une équipe par ligne.</p><textarea id="noms" rows="8">${esc((T.equipes || []).join("\n"))}</textarea>
   <label>Poules <input type="number" id="np" value="${T.poules?.length || 2}" min="1"></label><label>Terrains <input type="number" id="nt" value="${T.nbT || 2}" min="1"></label>
   <label>Début <input type="time" id="deb" value="09:00"></label><label>Minutes par match <input type="number" id="dur" value="20" min="5"></label>
-  <label>Sets gagnants <input type="number" id="sg" value="${T.gagnants || 1}" min="1"></label><label>Points par set <input type="number" id="pc" value="${T.cible || 25}" min="5"></label>
+  <label>Format <select id="fmt">${[["2f", "2 sets (égalité possible)"], ["2", "2 sets gagnants (3e si 1-1)"], ["1", "1 seul set"]].map(([v, t]) => `<option value="${v}" ${v === (T.fixe === false ? String(T.gagnants) : "2f") ? "selected" : ""}>${t}</option>`).join("")}</select></label><label>Points par set <input type="number" id="pc" value="${T.cible || 11}" min="5"></label>
   <p><button onclick="creer()">Créer le planning</button> <button onclick="renommer()">Renommer les équipes</button></p>
   <h2>Buvette</h2><p>Un article par ligne : Café ; 1 €</p><textarea id="buv" rows="5">${esc(T.buvette || "")}</textarea><button onclick="T.buvette=$('#buv').value;publier()">Enregistrer les prix</button>
   <h2>Matchs</h2>` + table(["N°", "Heure", "Terrain", "Match", "Score"], (T.matchs || []).map(m =>
     [m.id + 1, `<input type="time" value="${m.h}" onchange="modifier(${m.id},'h',this.value)">`, `<input type="number" value="${m.t}" min="1" max="${T.nbT}" onchange="modifier(${m.id},'t',+this.value)">`,
-     `${nom(m.a)} contre ${nom(m.b)}`, `<input value="${sets(m)}" placeholder="25-20, 22-25" onchange="modifier(${m.id},'sets',this.value)">`]));
+     `${nom(m.a)} contre ${nom(m.b)}`, `<input value="${sets(m)}" placeholder="11-8, 9-11" onchange="modifier(${m.id},'sets',this.value)">`]));
 }
 const publier = () => { sauver({ action: "tournoi", code: codes.gestion, etat: T }); dessiner(); };
 const lignes = () => $("#noms").value.split("\n").map(x => x.trim()).filter(Boolean);
@@ -132,7 +132,8 @@ function creer() {
   const n = lignes(), np = +$("#np").value;
   if (n.length < 2 * np) return alert("Il faut au moins 2 équipes par poule.");
   if (T.matchs?.length && !confirm("Remplacer le planning et effacer les scores ?")) return;
-  T = generer(n, np, +$("#nt").value, $("#deb").value, +$("#dur").value, +$("#sg").value, +$("#pc").value);
+  T = generer(n, np, +$("#nt").value, $("#deb").value, +$("#dur").value, $("#fmt").value === "1" ? 1 : 2, +$("#pc").value);
+  T.fixe = $("#fmt").value === "2f";
   publier();
 }
 function renommer() {
