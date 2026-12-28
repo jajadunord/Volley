@@ -1,5 +1,5 @@
 <!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Match de volley</title><link rel="stylesheet" href="style.css?v=3">
+<title>Match de volley</title><link rel="stylesheet" href="style.css?v=4">
 <body class="match">
 <h1>Match de volley</h1>
 <nav><a href="index.html">Tournoi</a></nav>
@@ -13,8 +13,8 @@ const decisif = () => M.sets.length === 2 * M.gagnants - 2;
 
 function dessiner() {
   const d = code ? "" : "disabled hidden";
-  $("#vue").innerHTML = `<div class="score">${[0, 1].map(k => `<div><h2>${esc(M.noms[k])}${M.service === k ? " 🏐" : ""}</h2><button class="pts" ${code ? "" : "disabled"} onclick="point(${k})" aria-label="Ajouter un point">${M.pts[k]}</button>
-   <p class="sets">Sets <b>${gagnes(k)}</b></p><p>Temps morts ${[0, 1].map(i => `<button data-k="${k}" data-i="${i}" class="rond${i < M.tm[k] ? " plein" : ""}" ${code && i >= M.tm[k] ? "" : "disabled"} onclick="tempsMort(${k})" aria-label="Temps mort ${i + 1}"></button>`).join("")}</p></div>`).join("")}</div>
+  $("#vue").innerHTML = `<div class="score">${[0, 1].map(k => `<div class="${k === (M.inv ? 1 : 0) ? "locaux" : "visiteurs"}"><h2>${esc(M.noms[k])}${M.service === k ? " 🏐" : ""}</h2><button class="pts" ${code ? "" : "disabled"} onclick="point(${k})" aria-label="Ajouter un point">${M.pts[k]}</button>
+   <p class="sets">Sets <b>${gagnes(k)}</b></p><p>Temps morts</p><p class="ronds">${[0, 1].map(i => `<button data-k="${k}" data-i="${i}" class="rond${i < M.tm[k] ? " plein" : ""}" ${code && i >= M.tm[k] ? "" : "disabled"} onclick="tempsMort(${k})" aria-label="Temps mort ${i + 1}"></button>`).join("")}</p></div>`).join("")}</div>
    <h2 id="chrono"></h2><p class="detail">${M.sets.map(s => s.join("-")).join("  |  ")}</p>` + (code ? `
    <p><button onclick="annuler()">Annuler l'action</button> <button onclick="faire(()=>M.pause=null)">Reprendre le jeu</button> <button onclick="faire(inverser)">Changer de côté</button></p>
    <p><input id="n0" value="${esc(M.noms[0])}"> <input id="n1" value="${esc(M.noms[1])}"> <label>Sets gagnants <input type="number" id="sg" value="${M.gagnants}" min="1" max="3"></label> <button onclick="nouveau()">Nouveau match</button></p>`
@@ -24,6 +24,7 @@ function dessiner() {
 function inverser() {
   [M.noms, M.pts, M.tm, ...M.sets].forEach(t => t.reverse());
   M.service = 1 - M.service;
+  M.inv = !M.inv;
   if (M.pause && M.pause.k >= 0) M.pause.k = 1 - M.pause.k;
 }
 function chrono() {
@@ -61,7 +62,8 @@ function tempsMort(k) {
 function nouveau() {
   if (!confirm("Effacer le match en cours ?")) return;
   const noms = [$("#n0").value, $("#n1").value], g = +$("#sg").value;
-  faire(() => { M = neuf(); M.noms = noms; M.gagnants = g; });
+  const inv = M.inv;
+  faire(() => { M = neuf(); M.noms = noms; M.gagnants = g; M.inv = inv; });
 }
 async function entrer() {
   const c = $("#code").value;

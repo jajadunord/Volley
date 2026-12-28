@@ -33,3 +33,10 @@ body.match{max-width:none}
 .match .sets{font-size:clamp(1.8rem,4vw,4rem);margin:0}
 .match .sets b{font-size:2em;color:var(--jaune);vertical-align:middle}
 .match #chrono,.match .detail{text-align:center;font-size:clamp(1.8rem,5vw,4.5rem);margin:8px 0;white-space:pre-wrap}
+.score .locaux{--eq:#ffb3d1}
+.score .visiteurs{--eq:#ffc629}
+.match .score h2,.match .score button.pts,.match .sets b{color:var(--eq)}
+.match .score button.rond{border-color:var(--eq);flex:none}
+.match .score button.rond.plein{background:var(--eq)}
+.match .score button.rond.plein.fini{background:#e5383b;border-color:#e5383b}
+.ronds{display:flex;justify-content:center;margin:0}
