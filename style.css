@@ -40,3 +40,14 @@ body.match{max-width:none}
 .match .score button.rond.plein{background:var(--eq)}
 .match .score button.rond.plein.fini{background:#e5383b;border-color:#e5383b}
 .ronds{display:flex;justify-content:center;margin:0}
+.ecran{position:fixed;inset:0;z-index:5;display:grid;gap:4px;background:#ffc629;color:#fff;text-align:center}
+.ecran section{background:#14213d;display:flex;flex-direction:column;justify-content:center;min-width:0;min-height:0;overflow:hidden}
+.ecran h3,.ecran p{margin:0;font-size:min(2.5vw,4vh);white-space:pre-wrap}
+.ecran .duo{display:grid;grid-template-columns:1fr 1fr;align-items:end}
+.ecran h2{font-size:min(3.5vw,6vh);margin:0;overflow-wrap:anywhere}
+.ecran b{display:block;font:800 min(18vw,28vh)/1 "Barlow Condensed",sans-serif;color:#ffc629}
+.ecran .duo div:first-child b{color:#ffb3d1}
+.ecran.n1 b{font-size:min(36vw,55vh)}
+.ecran.n2 b{font-size:min(18vw,45vh)}
+.ecran footer{position:fixed;right:6px;bottom:6px;opacity:.6}
+.ecran footer a{color:#fff}

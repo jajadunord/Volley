@@ -1,7 +1,7 @@
 <!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Tournoi de volley</title><link rel="stylesheet" href="style.css?v=3">
+<title>Tournoi de volley</title><link rel="stylesheet" href="style.css?v=5">
 <h1>Tournoi de volley</h1>
-<nav><a href="#public">Public</a><a href="#equipes">Équipes</a><a href="#arbitre">Arbitre</a><a href="#gestion">Gestion</a><a href="match.html">Match seul</a></nav>
+<nav><a href="#public">Public</a><a href="#equipes">Équipes</a><a href="#arbitre">Arbitre</a><a href="#gestion">Gestion</a><a href="#ecran">Écran</a><a href="match.html">Match seul</a></nav>
 <p id="etat" hidden></p><main id="vue"></main>
 <script src="config.js"></script>
 <script>
@@ -68,7 +68,8 @@ function dessiner() {
   const M = T.matchs || [];
   if (v === "gestion") return gestion(el);
   if (!M.length) { el.innerHTML = "<p>Le tournoi n'est pas encore créé.</p>"; return; }
-  if (v === "public") {
+  if (v === "ecran") ecran(el);
+  else if (v === "public") {
     const directs = M.filter(m => !m.fini && m.sets.length);
     el.innerHTML = `<h2>En direct</h2>${directs.length ? planning(directs) : "<p>Aucun match en cours.</p>"}${classements()}<h2>Résultats</h2>${planning(M.filter(m => m.fini))}
       <h2>Buvette</h2>` + table(["Article", "Prix"], (T.buvette || "").split("\n").filter(Boolean).map(l => l.split(";").map(esc)));
@@ -76,6 +77,18 @@ function dessiner() {
     el.innerHTML = `<p><select onchange="filtre=this.value;dessiner()"><option value="">Toutes les équipes</option>${T.equipes.map((e, i) => `<option value="${i}" ${filtre === String(i) ? "selected" : ""}>${esc(e)}</option>`).join("")}</select></p>`
       + planning(M.filter(m => filtre === "" || [m.a, m.b, m.arb].includes(+filtre))) + classements();
   } else arbitre(el);
+}
+// grand écran : un quart ou une moitié par terrain
+function ecran(el) {
+  const cols = T.nbT > 1 ? Math.ceil(Math.sqrt(Math.max(T.nbT, 4))) : 1;
+  const rangs = T.nbT > 2 ? Math.ceil(T.nbT / cols) : 1;
+  el.innerHTML = `<div class="ecran n${T.nbT > 2 ? 4 : T.nbT}" style="grid-template-columns:repeat(${cols},1fr);grid-template-rows:repeat(${rangs},1fr)">${Array.from({ length: T.nbT }, (_, i) => {
+    const m = T.matchs.find(x => x.t === i + 1 && !x.fini);
+    if (!m) return `<section><h3>Terrain ${i + 1}</h3><p>Matchs terminés</p></section>`;
+    const s = m.sets[m.sets.length - 1] || [0, 0];
+    return `<section><h3>Terrain ${i + 1}, ${m.h}</h3><div class="duo">${[m.a, m.b].map((eq, k) => `<div><h2>${nom(eq)}</h2><b>${s[k]}</b></div>`).join("")}</div>
+      <p>${m.sets.slice(0, -1).map(x => x.join("-")).join("  |  ")}</p></section>`;
+  }).join("")}<footer><button onclick="document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()">Plein écran</button> <a href="#public">Quitter</a></footer></div>`;
 }
 function arbitre(el) {
   const m = T.matchs.find(x => x.t === terrain && !x.fini);
@@ -95,7 +108,7 @@ function point(id, k, d) {
 }
 function finSet(id) {
   const m = T.matchs[id], s = m.sets[m.sets.length - 1];
-  if (!s || Math.max(...s) < T.cible || Math.abs(s[0] - s[1]) < 2) return alert(`Set non terminé : ${T.cible} points et 2 d'écart.`);
+  if (!s) return;
   if (T.fixe ? m.sets.length >= 2 : Math.max(...gagnesPar(m)) >= T.gagnants) return alert("Match fini : utilisez « Terminer le match ».");
   m.sets.push([0, 0]); sauverScore(m);
 }
@@ -169,4 +182,5 @@ async function actualiser() {
 onhashchange = dessiner;
 actualiser().then(dessiner);
 setInterval(actualiser, 10000);
+setInterval(() => vue() === "ecran" && actualiser(), 4000);
 </script></html>
