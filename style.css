@@ -25,3 +25,11 @@ td,th{padding:7px;border-bottom:1px solid var(--ligne);text-align:left}
 .score button.rond{width:48px;height:48px;border-radius:50%;margin:0 6px;padding:0;background:none;border:3px solid var(--jaune)}
 .score button.rond.plein{background:var(--jaune)}
 .score button:disabled{opacity:1;cursor:default}
+.score button.pts{font-size:min(34vw,300px);line-height:.9}
+.score button.rond.plein.fini{background:#e5383b;border-color:#e5383b}
+body.match{max-width:none}
+.match .score button.pts{font-size:min(34vw,55vh)}
+.match .score h2{font-size:clamp(1.8rem,5vw,5rem);margin:0}
+.match .sets{font-size:clamp(1.8rem,4vw,4rem);margin:0}
+.match .sets b{font-size:2em;color:var(--jaune);vertical-align:middle}
+.match #chrono,.match .detail{text-align:center;font-size:clamp(1.8rem,5vw,4.5rem);margin:8px 0;white-space:pre-wrap}

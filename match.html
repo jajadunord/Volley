@@ -1,5 +1,6 @@
 <!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Match de volley</title><link rel="stylesheet" href="style.css">
+<title>Match de volley</title><link rel="stylesheet" href="style.css?v=3">
+<body class="match">
 <h1>Match de volley</h1>
 <nav><a href="index.html">Tournoi</a></nav>
 <p id="etat" hidden></p><main id="vue"></main>
@@ -13,8 +14,8 @@ const decisif = () => M.sets.length === 2 * M.gagnants - 2;
 function dessiner() {
   const d = code ? "" : "disabled hidden";
   $("#vue").innerHTML = `<div class="score">${[0, 1].map(k => `<div><h2>${esc(M.noms[k])}${M.service === k ? " 🏐" : ""}</h2><button class="pts" ${code ? "" : "disabled"} onclick="point(${k})" aria-label="Ajouter un point">${M.pts[k]}</button>
-   <p>Sets ${gagnes(k)}</p><p>Temps morts ${[0, 1].map(i => `<button class="rond${i < M.tm[k] ? " plein" : ""}" ${code && i >= M.tm[k] ? "" : "disabled"} onclick="tempsMort(${k})" aria-label="Temps mort ${i + 1}"></button>`).join("")}</p></div>`).join("")}</div>
-   <h2 id="chrono"></h2><p>${M.sets.map(s => s.join("-")).join(", ")}</p>` + (code ? `
+   <p class="sets">Sets <b>${gagnes(k)}</b></p><p>Temps morts ${[0, 1].map(i => `<button data-k="${k}" data-i="${i}" class="rond${i < M.tm[k] ? " plein" : ""}" ${code && i >= M.tm[k] ? "" : "disabled"} onclick="tempsMort(${k})" aria-label="Temps mort ${i + 1}"></button>`).join("")}</p></div>`).join("")}</div>
+   <h2 id="chrono"></h2><p class="detail">${M.sets.map(s => s.join("-")).join("  |  ")}</p>` + (code ? `
    <p><button onclick="annuler()">Annuler l'action</button> <button onclick="faire(()=>M.pause=null)">Reprendre le jeu</button> <button onclick="faire(inverser)">Changer de côté</button></p>
    <p><input id="n0" value="${esc(M.noms[0])}"> <input id="n1" value="${esc(M.noms[1])}"> <label>Sets gagnants <input type="number" id="sg" value="${M.gagnants}" min="1" max="3"></label> <button onclick="nouveau()">Nouveau match</button></p>`
    : `<p><input type="password" id="code" placeholder="Code arbitre"> <button onclick="entrer()">Arbitrer</button></p>`);
@@ -23,9 +24,14 @@ function dessiner() {
 function inverser() {
   [M.noms, M.pts, M.tm, ...M.sets].forEach(t => t.reverse());
   M.service = 1 - M.service;
+  if (M.pause && M.pause.k >= 0) M.pause.k = 1 - M.pause.k;
 }
 function chrono() {
   const e = $("#chrono"); if (!e) return;
+  document.querySelectorAll(".rond.plein").forEach(r => {
+    const t = M.pause, enCours = t && t.k === +r.dataset.k && t.i === +r.dataset.i && t.fin > Date.now();
+    r.classList.toggle("fini", !enCours);
+  });
   const p = M.pause, s = p ? Math.max(0, Math.ceil((p.fin - Date.now()) / 1000)) : 0;
   e.textContent = M.fini ? "Match terminé" : p ? `${p.nom} : ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}` : "";
 }
@@ -50,7 +56,7 @@ function point(k) {
   });
 }
 function tempsMort(k) {
-  if (M.tm[k] < 2 && !M.fini) faire(() => { M.tm[k]++; pause("Temps mort " + M.noms[k], 30); });
+  if (M.tm[k] < 2 && !M.fini) faire(() => { M.tm[k]++; pause("Temps mort " + M.noms[k], 30); M.pause.k = k; M.pause.i = M.tm[k] - 1; });
 }
 function nouveau() {
   if (!confirm("Effacer le match en cours ?")) return;
