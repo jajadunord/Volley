@@ -1,0 +1,171 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tournoi de volley</title><link rel="stylesheet" href="style.css">
+<h1>Tournoi de volley</h1>
+<nav><a href="#public">Public</a><a href="#equipes">Équipes</a><a href="#arbitre">Arbitre</a><a href="#gestion">Gestion</a><a href="match.html">Match seul</a></nav>
+<p id="etat" hidden></p><main id="vue"></main>
+<script src="config.js"></script>
+<script>
+let T = {}, filtre = "", terrain = 1, attente = 0, file = Promise.resolve();
+const codes = {};
+const vue = () => location.hash.slice(1) || "public";
+const nom = i => esc(T.equipes[i]);
+const sets = m => m.sets.map(s => s.join("-")).join(", ");
+const table = (tetes, lignes) => `<div class="table"><table><tr>${tetes.map(t => `<th>${t}</th>`).join("")}</tr>${lignes.map(l => `<tr>${l.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")}</table></div>`;
+
+function planning(liste) {
+  return table(["Heure", "Terrain", "Match", "Arbitre", "Score"], liste.map(m =>
+    [m.h, m.t, `${nom(m.a)} contre ${nom(m.b)}`, m.arb >= 0 ? nom(m.arb) : "", sets(m) + (m.fini ? "" : m.sets.length ? " (en cours)" : "")]));
+}
+function classements() {
+  return T.poules.map((p, n) => {
+    const r = p.map(i => ({ i, j: 0, pts: 0, s: 0, p: 0 }));
+    T.matchs.filter(m => m.fini && m.p === n).forEach(m => {
+      const g = [0, 0]; let diff = 0;
+      m.sets.forEach(([x, y]) => { g[x > y ? 0 : 1]++; diff += x - y; });
+      [m.a, m.b].forEach((eq, k) => {
+        const l = r.find(z => z.i === eq), gagne = g[k] > g[1 - k], serre = g[0] && g[1];
+        l.j++; l.pts += gagne ? (serre ? 2 : 3) : (serre ? 1 : 0);
+        l.s += g[k] - g[1 - k]; l.p += k ? -diff : diff;
+      });
+    });
+    r.sort((a, b) => b.pts - a.pts || b.s - a.s || b.p - a.p);
+    return `<h2>Poule ${n + 1}</h2>` + table(["Rang", "Équipe", "Joués", "Points", "Diff. sets", "Diff. pts"], r.map((l, k) => [k + 1, nom(l.i), l.j, l.pts, l.s, l.p]));
+  }).join("");
+}
+function generer(noms, nbPoules, nbT, debut, duree, gagnants, cible) {
+  const poules = Array.from({ length: nbPoules }, () => []);
+  noms.forEach((_, i) => poules[i % nbPoules].push(i));
+  let reste = [];
+  poules.forEach((p, n) => p.forEach((a, i) => p.slice(i + 1).forEach(b => reste.push({ a, b, p: n }))));
+  const joues = noms.map(() => 0), arbitrages = noms.map(() => 0), matchs = [];
+  const [h, mn] = debut.split(":").map(Number);
+  for (let c = 0; reste.length; c++) {
+    const pris = new Set(), creneau = [];
+    reste.sort((x, y) => joues[x.a] + joues[x.b] - joues[y.a] - joues[y.b]);
+    reste = reste.filter(m => {
+      if (creneau.length >= nbT || pris.has(m.a) || pris.has(m.b)) return true;
+      pris.add(m.a).add(m.b); creneau.push(m); return false;
+    });
+    const t = h * 60 + mn + c * duree;
+    creneau.forEach((m, k) => {
+      const libres = noms.map((_, i) => i).filter(i => !pris.has(i)).sort((x, y) => arbitrages[x] - arbitrages[y]);
+      const arb = libres.length ? libres[0] : -1;
+      if (arb >= 0) { pris.add(arb); arbitrages[arb]++; }
+      joues[m.a]++; joues[m.b]++;
+      matchs.push({ ...m, id: matchs.length, t: k + 1, arb, sets: [], fini: false,
+        h: String(Math.floor(t / 60) % 24).padStart(2, "0") + ":" + String(t % 60).padStart(2, "0") });
+    });
+  }
+  return { version: Date.now(), equipes: noms, poules, matchs, nbT, gagnants, cible, buvette: T.buvette || "" };
+}
+function dessiner() {
+  const v = vue(), el = $("#vue");
+  document.querySelectorAll("nav a").forEach(a => a.classList.toggle("actif", a.hash === "#" + v));
+  if ((v === "gestion" || v === "arbitre") && !codes[v]) {
+    el.innerHTML = `<p><input type="password" id="code" placeholder="Code d'accès"> <button onclick="entrer()">Entrer</button></p>`;
+    return;
+  }
+  const M = T.matchs || [];
+  if (v === "gestion") return gestion(el);
+  if (!M.length) { el.innerHTML = "<p>Le tournoi n'est pas encore créé.</p>"; return; }
+  if (v === "public") {
+    const directs = M.filter(m => !m.fini && m.sets.length);
+    el.innerHTML = `<h2>En direct</h2>${directs.length ? planning(directs) : "<p>Aucun match en cours.</p>"}${classements()}<h2>Résultats</h2>${planning(M.filter(m => m.fini))}
+      <h2>Buvette</h2>` + table(["Article", "Prix"], (T.buvette || "").split("\n").filter(Boolean).map(l => l.split(";").map(esc)));
+  } else if (v === "equipes") {
+    el.innerHTML = `<p><select onchange="filtre=this.value;dessiner()"><option value="">Toutes les équipes</option>${T.equipes.map((e, i) => `<option value="${i}" ${filtre === String(i) ? "selected" : ""}>${esc(e)}</option>`).join("")}</select></p>`
+      + planning(M.filter(m => filtre === "" || [m.a, m.b, m.arb].includes(+filtre))) + classements();
+  } else arbitre(el);
+}
+function arbitre(el) {
+  const m = T.matchs.find(x => x.t === terrain && !x.fini);
+  el.innerHTML = `<p><label>Terrain <select onchange="terrain=+this.value;dessiner()">${Array.from({ length: T.nbT }, (_, i) => `<option ${terrain === i + 1 ? "selected" : ""}>${i + 1}</option>`).join("")}</select></label></p>`;
+  if (!m) { el.innerHTML += "<p>Tous les matchs de ce terrain sont terminés.</p>"; return; }
+  const s = m.sets[m.sets.length - 1] || [0, 0];
+  el.innerHTML += `<p>${m.h}, arbitre : ${m.arb >= 0 ? nom(m.arb) : "à désigner"}. Sets terminés et en cours : ${sets(m) || "aucun"}</p>
+  <div class="score">${[0, 1].map(k => `<div><h2>${nom(k ? m.b : m.a)}</h2><div class="pts">${s[k]}</div><button onclick="point(${m.id},${k},1)">+1</button> <button onclick="point(${m.id},${k},-1)">−1</button></div>`).join("")}</div>
+  <p><button onclick="finSet(${m.id})">Set suivant</button> <button onclick="terminer(${m.id})">Terminer le match</button></p>`;
+}
+const gagnesPar = m => m.sets.reduce((g, [x, y]) => (x !== y && g[x > y ? 0 : 1]++, g), [0, 0]);
+function point(id, k, d) {
+  const m = T.matchs[id];
+  if (!m.sets.length) m.sets.push([0, 0]);
+  const s = m.sets[m.sets.length - 1];
+  s[k] = Math.max(0, s[k] + d); sauverScore(m);
+}
+function finSet(id) {
+  const m = T.matchs[id], s = m.sets[m.sets.length - 1];
+  if (!s || Math.max(...s) < T.cible || Math.abs(s[0] - s[1]) < 2) return alert(`Set non terminé : ${T.cible} points et 2 d'écart.`);
+  if (Math.max(...gagnesPar(m)) >= T.gagnants) return alert("Match gagné : utilisez « Terminer le match ».");
+  m.sets.push([0, 0]); sauverScore(m);
+}
+function terminer(id) {
+  const m = T.matchs[id];
+  if (Math.max(...gagnesPar(m)) < T.gagnants && !confirm("Le nombre de sets gagnants n'est pas atteint. Terminer quand même ?")) return;
+  if (!m.sets.length) return;
+  m.fini = true; sauverScore(m);
+}
+function sauver(corps) {
+  attente++;
+  const copie = JSON.parse(JSON.stringify(corps));
+  file = file.then(() => envoyer(copie)).then(() => alerte(""))
+    .catch(e => alerte("Non enregistré : " + e.message)).finally(() => attente--);
+}
+function sauverScore(m) {
+  dessiner();
+  sauver({ action: "score", code: codes.arbitre, version: T.version, id: m.id, sets: m.sets, fini: m.fini });
+}
+function gestion(el) {
+  el.innerHTML = `<h2>Créer le planning</h2><p>Une équipe par ligne.</p><textarea id="noms" rows="8">${esc((T.equipes || []).join("\n"))}</textarea>
+  <label>Poules <input type="number" id="np" value="${T.poules?.length || 2}" min="1"></label><label>Terrains <input type="number" id="nt" value="${T.nbT || 2}" min="1"></label>
+  <label>Début <input type="time" id="deb" value="09:00"></label><label>Minutes par match <input type="number" id="dur" value="20" min="5"></label>
+  <label>Sets gagnants <input type="number" id="sg" value="${T.gagnants || 1}" min="1"></label><label>Points par set <input type="number" id="pc" value="${T.cible || 25}" min="5"></label>
+  <p><button onclick="creer()">Créer le planning</button> <button onclick="renommer()">Renommer les équipes</button></p>
+  <h2>Buvette</h2><p>Un article par ligne : Café ; 1 €</p><textarea id="buv" rows="5">${esc(T.buvette || "")}</textarea><button onclick="T.buvette=$('#buv').value;publier()">Enregistrer les prix</button>
+  <h2>Matchs</h2>` + table(["N°", "Heure", "Terrain", "Match", "Score"], (T.matchs || []).map(m =>
+    [m.id + 1, `<input type="time" value="${m.h}" onchange="modifier(${m.id},'h',this.value)">`, `<input type="number" value="${m.t}" min="1" max="${T.nbT}" onchange="modifier(${m.id},'t',+this.value)">`,
+     `${nom(m.a)} contre ${nom(m.b)}`, `<input value="${sets(m)}" placeholder="25-20, 22-25" onchange="modifier(${m.id},'sets',this.value)">`]));
+}
+const publier = () => { sauver({ action: "tournoi", code: codes.gestion, etat: T }); dessiner(); };
+const lignes = () => $("#noms").value.split("\n").map(x => x.trim()).filter(Boolean);
+function creer() {
+  const n = lignes(), np = +$("#np").value;
+  if (n.length < 2 * np) return alert("Il faut au moins 2 équipes par poule.");
+  if (T.matchs?.length && !confirm("Remplacer le planning et effacer les scores ?")) return;
+  T = generer(n, np, +$("#nt").value, $("#deb").value, +$("#dur").value, +$("#sg").value, +$("#pc").value);
+  publier();
+}
+function renommer() {
+  if (lignes().length !== T.equipes?.length) return alert("Gardez le même nombre de lignes.");
+  T.equipes = lignes(); publier();
+}
+function modifier(id, champ, val) {
+  const m = T.matchs[id];
+  if (champ === "sets") {
+    m.sets = (val.match(/\d+\s*-\s*\d+/g) || []).map(s => s.split("-").map(Number));
+    m.fini = m.sets.length > 0;
+  } else m[champ] = val;
+  publier();
+}
+async function entrer() {
+  const code = $("#code").value, v = vue();
+  try {
+    const r = await envoyer({ action: "test", code });
+    if (v === "gestion" && !r.admin) throw new Error("Code gestionnaire requis");
+    codes[v] = code; alerte(""); dessiner();
+  } catch (e) { alerte(e.message); }
+}
+async function actualiser() {
+  if (!API || attente) return;
+  try {
+    const d = await lire("tournoi");
+    if (attente) return;
+    const change = JSON.stringify(d) !== JSON.stringify(T);
+    T = d;
+    if (change && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && vue() !== "gestion") dessiner();
+  } catch (e) { alerte("Connexion perdue, nouvel essai."); }
+}
+onhashchange = dessiner;
+actualiser().then(dessiner);
+setInterval(actualiser, 10000);
+</script></html>

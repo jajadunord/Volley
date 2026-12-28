@@ -1,0 +1,75 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Match de volley</title><link rel="stylesheet" href="style.css">
+<h1>Match de volley</h1>
+<nav><a href="index.html">Tournoi</a></nav>
+<p id="etat" hidden></p><main id="vue"></main>
+<script src="config.js"></script>
+<script>
+const neuf = () => ({ noms: ["Locaux", "Visiteurs"], pts: [0, 0], sets: [], tm: [0, 0], service: 0, pause: null, fini: false, gagnants: 3 });
+let M = neuf(), code = "", histo = [], attente = 0, file = Promise.resolve();
+const gagnes = k => M.sets.filter(s => s[k] > s[1 - k]).length;
+const decisif = () => M.sets.length === 2 * M.gagnants - 2;
+
+function dessiner() {
+  const d = code ? "" : "disabled hidden";
+  $("#vue").innerHTML = `<div class="score">${[0, 1].map(k => `<div><h2>${esc(M.noms[k])}${M.service === k ? " 🏐" : ""}</h2><div class="pts">${M.pts[k]}</div>
+   <p>Sets ${gagnes(k)}, temps morts ${M.tm[k]}/2</p><button ${d} onclick="point(${k})">+1</button> <button ${d} onclick="tempsMort(${k})">Temps mort</button></div>`).join("")}</div>
+   <h2 id="chrono"></h2><p>${M.sets.map(s => s.join("-")).join(", ")}</p>` + (code ? `
+   <p><button onclick="annuler()">Annuler l'action</button> <button onclick="faire(()=>M.pause=null)">Reprendre le jeu</button> <button onclick="faire(inverser)">Changer de côté</button></p>
+   <p><input id="n0" value="${esc(M.noms[0])}"> <input id="n1" value="${esc(M.noms[1])}"> <label>Sets gagnants <input type="number" id="sg" value="${M.gagnants}" min="1" max="3"></label> <button onclick="nouveau()">Nouveau match</button></p>`
+   : `<p><input type="password" id="code" placeholder="Code arbitre"> <button onclick="entrer()">Arbitrer</button></p>`);
+  chrono();
+}
+function inverser() {
+  [M.noms, M.pts, M.tm, ...M.sets].forEach(t => t.reverse());
+  M.service = 1 - M.service;
+}
+function chrono() {
+  const e = $("#chrono"); if (!e) return;
+  const p = M.pause, s = p ? Math.max(0, Math.ceil((p.fin - Date.now()) / 1000)) : 0;
+  e.textContent = M.fini ? "Match terminé" : p ? `${p.nom} : ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}` : "";
+}
+function pause(nom, sec) { M.pause = { nom, fin: Date.now() + sec * 1000 }; }
+function publier() {
+  dessiner(); attente++;
+  const etat = JSON.parse(JSON.stringify(M));
+  file = file.then(() => envoyer({ action: "match", code, etat })).then(() => alerte(""))
+    .catch(e => alerte("Non enregistré : " + e.message)).finally(() => attente--);
+}
+function faire(action) { histo.push(JSON.stringify(M)); action(); publier(); }
+function annuler() { if (histo.length) { M = JSON.parse(histo.pop()); publier(); } }
+function point(k) {
+  if (M.fini) return;
+  faire(() => {
+    M.pause = null; M.pts[k]++; M.service = k;
+    const cible = decisif() ? 15 : 25;
+    if (M.pts[k] >= cible && M.pts[k] - M.pts[1 - k] >= 2) {
+      M.sets.push(M.pts); M.pts = [0, 0]; M.tm = [0, 0];
+      if (gagnes(k) === M.gagnants) M.fini = true; else pause("Pause entre les sets", 180);
+    } else if (decisif() && M.pts[k] === 8 && M.pts[1 - k] < 8) pause("Changement de côté", 60);
+  });
+}
+function tempsMort(k) {
+  if (M.tm[k] < 2 && !M.fini) faire(() => { M.tm[k]++; pause("Temps mort " + M.noms[k], 30); });
+}
+function nouveau() {
+  if (!confirm("Effacer le match en cours ?")) return;
+  const noms = [$("#n0").value, $("#n1").value], g = +$("#sg").value;
+  faire(() => { M = neuf(); M.noms = noms; M.gagnants = g; });
+}
+async function entrer() {
+  const c = $("#code").value;
+  try { await envoyer({ action: "test", code: c }); code = c; alerte(""); dessiner(); }
+  catch (e) { alerte(e.message); }
+}
+async function actualiser() {
+  if (!API || code && M.charge || attente) return;
+  try {
+    const d = await lire("match");
+    if (d.noms && JSON.stringify(d) !== JSON.stringify(M)) { M = d; if (document.activeElement.tagName !== "INPUT") dessiner(); }
+    if (code) M.charge = 1;
+  } catch (e) { alerte("Connexion perdue, nouvel essai."); }
+}
+dessiner(); actualiser();
+setInterval(actualiser, 5000); setInterval(chrono, 500);
+</script></html>
