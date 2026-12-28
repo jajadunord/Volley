@@ -12,8 +12,8 @@ const decisif = () => M.sets.length === 2 * M.gagnants - 2;
 
 function dessiner() {
   const d = code ? "" : "disabled hidden";
-  $("#vue").innerHTML = `<div class="score">${[0, 1].map(k => `<div><h2>${esc(M.noms[k])}${M.service === k ? " 🏐" : ""}</h2><div class="pts">${M.pts[k]}</div>
-   <p>Sets ${gagnes(k)}, temps morts ${M.tm[k]}/2</p><button ${d} onclick="point(${k})">+1</button> <button ${d} onclick="tempsMort(${k})">Temps mort</button></div>`).join("")}</div>
+  $("#vue").innerHTML = `<div class="score">${[0, 1].map(k => `<div><h2>${esc(M.noms[k])}${M.service === k ? " 🏐" : ""}</h2><button class="pts" ${code ? "" : "disabled"} onclick="point(${k})" aria-label="Ajouter un point">${M.pts[k]}</button>
+   <p>Sets ${gagnes(k)}</p><p>Temps morts ${[0, 1].map(i => `<button class="rond${i < M.tm[k] ? " plein" : ""}" ${code && i >= M.tm[k] ? "" : "disabled"} onclick="tempsMort(${k})" aria-label="Temps mort ${i + 1}"></button>`).join("")}</p></div>`).join("")}</div>
    <h2 id="chrono"></h2><p>${M.sets.map(s => s.join("-")).join(", ")}</p>` + (code ? `
    <p><button onclick="annuler()">Annuler l'action</button> <button onclick="faire(()=>M.pause=null)">Reprendre le jeu</button> <button onclick="faire(inverser)">Changer de côté</button></p>
    <p><input id="n0" value="${esc(M.noms[0])}"> <input id="n1" value="${esc(M.noms[1])}"> <label>Sets gagnants <input type="number" id="sg" value="${M.gagnants}" min="1" max="3"></label> <button onclick="nouveau()">Nouveau match</button></p>`

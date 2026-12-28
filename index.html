@@ -83,7 +83,7 @@ function arbitre(el) {
   if (!m) { el.innerHTML += "<p>Tous les matchs de ce terrain sont terminés.</p>"; return; }
   const s = m.sets[m.sets.length - 1] || [0, 0];
   el.innerHTML += `<p>${m.h}, arbitre : ${m.arb >= 0 ? nom(m.arb) : "à désigner"}. Sets terminés et en cours : ${sets(m) || "aucun"}</p>
-  <div class="score">${[0, 1].map(k => `<div><h2>${nom(k ? m.b : m.a)}</h2><div class="pts">${s[k]}</div><button onclick="point(${m.id},${k},1)">+1</button> <button onclick="point(${m.id},${k},-1)">−1</button></div>`).join("")}</div>
+  <div class="score">${[0, 1].map(k => `<div><h2>${nom(k ? m.b : m.a)}</h2><button class="pts" onclick="point(${m.id},${k},1)" aria-label="Ajouter un point">${s[k]}</button><br><button onclick="point(${m.id},${k},-1)">−1</button></div>`).join("")}</div>
   <p><button onclick="finSet(${m.id})">Set suivant</button> <button onclick="terminer(${m.id})">Terminer le match</button></p>`;
 }
 const gagnesPar = m => m.sets.reduce((g, [x, y]) => (x !== y && g[x > y ? 0 : 1]++, g), [0, 0]);

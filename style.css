@@ -21,3 +21,7 @@ td,th{padding:7px;border-bottom:1px solid var(--ligne);text-align:left}
 .pts{font-size:clamp(5rem,28vw,11rem);font-weight:800;line-height:1;color:var(--jaune)}
 .score button{background:var(--jaune);color:#14213d;border:0;font-size:1.3rem}
 #etat{background:var(--jaune);color:#14213d;padding:8px;border-radius:6px}
+.score button.pts{display:block;width:100%;background:none;color:var(--jaune);border:0;padding:0;font-size:clamp(5rem,28vw,11rem);touch-action:manipulation;user-select:none}
+.score button.rond{width:48px;height:48px;border-radius:50%;margin:0 6px;padding:0;background:none;border:3px solid var(--jaune)}
+.score button.rond.plein{background:var(--jaune)}
+.score button:disabled{opacity:1;cursor:default}
