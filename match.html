@@ -16,7 +16,7 @@ function dessiner() {
   $("#vue").innerHTML = `<div class="score">${[0, 1].map(k => `<div class="${k === (M.inv ? 1 : 0) ? "locaux" : "visiteurs"}"><h2 id="h${k}">${esc(M.noms[k])}${M.service === k ? " 🏐" : ""}</h2><button class="pts" ${code ? "" : "disabled"} onclick="point(${k})" aria-label="Ajouter un point">${M.pts[k]}</button>
    <p class="sets">Sets <b>${gagnes(k)}</b></p><p>Temps morts</p><p class="ronds">${[0, 1].map(i => `<button data-k="${k}" data-i="${i}" class="rond${i < M.tm[k] ? " plein" : ""}" ${code && i >= M.tm[k] ? "" : "disabled"} onclick="tempsMort(${k})" aria-label="Temps mort ${i + 1}"></button>`).join("")}</p></div>`).join("")}</div>
    <h2 id="chrono"></h2><p class="detail">${M.sets.map(s => s.join("-")).join("  |  ")}</p>` + (code ? `
-   <p><button onclick="annuler()">Annuler l'action</button> <button onclick="faire(()=>M.pause=null)">Reprendre le jeu</button> <button onclick="faire(inverser)">Changer de côté</button></p>
+   <p><button onclick="annuler()">Annuler l'action</button> <button onclick="faire(()=>M.pause=null)">Reprendre le jeu</button> <button onclick="faire(inverser)">Changer de côté</button> <button onclick="alarme()">Tester l'alarme</button></p>
    <p><input id="n0" value="${esc(M.noms[0])}" onchange="renommer(0,this.value)"> <input id="n1" value="${esc(M.noms[1])}" onchange="renommer(1,this.value)"> <label>Sets gagnants <input type="number" id="sg" value="${M.gagnants}" min="1" max="3"></label> <button onclick="nouveau()">Nouveau match</button></p>`
    : `<p><input type="password" id="code" placeholder="Code arbitre"> <button onclick="entrer()">Arbitrer</button></p>`);
   chrono();
@@ -27,7 +27,24 @@ function inverser() {
   M.inv = !M.inv;
   if (M.pause && M.pause.k >= 0) M.pause.k = 1 - M.pause.k;
 }
+// le navigateur n'autorise le son qu'après un premier toucher
+let son, sonnee;
+addEventListener("pointerdown", () => { son ||= new AudioContext(); son.resume(); });
+function alarme() {
+  navigator.vibrate?.([500, 200, 500, 200, 500]);
+  if (!son) return;
+  for (let i = 0; i < 3; i++) {
+    const o = son.createOscillator(), g = son.createGain(), t = son.currentTime + i * .7;
+    o.type = "square"; o.frequency.value = 900; g.gain.value = .5;
+    o.connect(g).connect(son.destination); o.start(t); o.stop(t + .5);
+  }
+}
+// garde l'écran de l'arbitre allumé pour que l'alarme se déclenche
+const eveil = () => code && navigator.wakeLock?.request("screen").catch(() => {});
+addEventListener("visibilitychange", () => document.visibilityState === "visible" && eveil());
 function chrono() {
+  const t = M.pause, depuis = t ? Date.now() - t.fin : -1;
+  if (code && depuis >= 0 && depuis < 5000 && sonnee !== t.fin) { sonnee = t.fin; alarme(); }
   const e = $("#chrono"); if (!e) return;
   document.querySelectorAll(".rond.plein").forEach(r => {
     const t = M.pause, enCours = t && t.k === +r.dataset.k && t.i === +r.dataset.i && t.fin > Date.now();
@@ -75,7 +92,7 @@ function renommer(k, nom) {
 }
 async function entrer() {
   const c = $("#code").value;
-  try { await envoyer({ action: "test", code: c }); code = c; alerte(""); dessiner(); }
+  try { await envoyer({ action: "test", code: c }); code = c; alerte(""); eveil(); dessiner(); }
   catch (e) { alerte(e.message); }
 }
 async function actualiser() {
