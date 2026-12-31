@@ -47,7 +47,22 @@ body.match{max-width:none}
 .ecran h2{font-size:min(3.5vw,6vh);margin:0;overflow-wrap:anywhere}
 .ecran b{display:block;font:800 min(18vw,28vh)/1 "Barlow Condensed",sans-serif;color:#ffc629}
 .ecran .duo div:first-child b{color:#ffb3d1}
+.ecran .duo p{font-size:min(3.5vw,6vh)}
 .ecran.n1 b{font-size:min(36vw,55vh)}
 .ecran.n2 b{font-size:min(18vw,45vh)}
 .ecran footer{position:fixed;right:6px;bottom:6px;opacity:.6}
 .ecran footer a{color:#fff}
+nav.bas{position:fixed;left:0;right:0;bottom:0;z-index:4;flex-wrap:nowrap;gap:2px;padding:4px 4px calc(4px + env(safe-area-inset-bottom));background:var(--carte);border-top:3px solid var(--jaune)}
+nav.bas a{flex:1;min-width:0;padding:4px 0;border:0;text-align:center;font-size:.72rem}
+nav.bas span{display:block;font-size:1.4rem}
+body:has(nav.bas){padding-bottom:90px}
+.tuiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px}
+.tuile{display:flex;flex-direction:column;align-items:center;gap:6px;padding:16px 8px;border-radius:20px;text-align:center;background:#ffc629;color:#14213d;box-shadow:0 5px 0 rgba(0,0,0,.25)}
+.tuile:nth-child(4n+2){background:#ffb3d1}
+.tuile:nth-child(4n+3){background:#9fe3d0}
+.tuile:nth-child(4n){background:#b8d0ff}
+.tuile:nth-child(odd){transform:rotate(-1.5deg)}
+.tuile:nth-child(even){transform:rotate(1.5deg)}
+.tuile span{font-size:3.8rem;line-height:1.1}
+.tuile b{font-size:1.1rem}
+.tuile em{font:800 1.8rem "Barlow Condensed",sans-serif;background:#fff;border-radius:20px;padding:0 14px}

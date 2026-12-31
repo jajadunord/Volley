@@ -1,7 +1,7 @@
 <!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Tournoi de volley</title><link rel="stylesheet" href="style.css?v=6">
+<title>Tournoi de volley</title><link rel="stylesheet" href="style.css?v=7">
 <h1>Tournoi de volley</h1>
-<nav><a href="#public">Public</a><a href="#equipes">Équipes</a><a href="#arbitre">Arbitre</a><a href="#gestion">Gestion</a><a href="#ecran">Écran</a><a href="match.html">Match seul</a></nav>
+<nav class="bas"><a href="#public"><span>🏐</span>Public</a><a href="#equipes"><span>👥</span>Équipes</a><a href="#buvette"><span>🍺</span>Buvette</a><a href="#arbitre"><span>🏁</span>Arbitre</a><a href="#gestion"><span>⚙️</span>Gestion</a><a href="#ecran"><span>📺</span>Écran</a><a href="match.html"><span>⏱️</span>Match</a></nav>
 <p id="etat" hidden></p><main id="vue"></main>
 <script src="config.js"></script>
 <script>
@@ -116,13 +116,13 @@ function dessiner() {
   }
   const M = T.matchs || [];
   if (v === "gestion") return gestion(el);
+  if (v === "buvette") return buvette(el);
   if (!M.length) { el.innerHTML = "<p>Le tournoi n'est pas encore créé.</p>"; return; }
   if (v === "ecran") ecran(el);
   else if (v === "public") {
     const directs = M.filter(m => !m.fini && m.sets.length);
     const fin = M.find(m => m.f === "Finale" && m.fini), v1 = fin && issue(fin);
-    el.innerHTML = `${v1 ? `<h2>🏆 Vainqueur : ${nom(v1[0])}</h2>` : ""}<h2>En direct</h2>${directs.length ? planning(directs) : "<p>Aucun match en cours.</p>"}${classements()}<h2>Résultats</h2>${planning(M.filter(m => m.fini))}
-      <h2>Buvette</h2>` + table(["Article", "Prix"], (T.buvette || "").split("\n").filter(Boolean).map(l => l.split(";").map(esc)));
+    el.innerHTML = `${v1 ? `<h2>🏆 Vainqueur : ${nom(v1[0])}</h2>` : ""}<h2>En direct</h2>${directs.length ? planning(directs) : "<p>Aucun match en cours.</p>"}${classements()}<h2>Résultats</h2>${planning(M.filter(m => m.fini))}`;
   } else if (v === "equipes") {
     el.innerHTML = `<p><select onchange="filtre=this.value;dessiner()"><option value="">Toutes les équipes</option>${T.equipes.map((e, i) => `<option value="${i}" ${filtre === String(i) ? "selected" : ""}>${esc(e)}</option>`).join("")}</select></p>`
       + planning(M.filter(m => filtre === "" || [m.a, m.b, m.arb].includes(+filtre))) + classements();
@@ -140,6 +140,19 @@ function ecran(el) {
     return `<section><h3>Terrain ${i + 1}, ${m.h}</h3><div class="duo">${[m.a, m.b].map((eq, k) => `<div><h2>${nom(eq)}</h2><b>${s[k]}</b><p>Sets ${g[k]}</p></div>`).join("")}</div>
       <p>${m.sets.slice(0, -1).map(x => x.join("-")).join("  |  ")}</p></section>`;
   }).join("")}<footer><button onclick="document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()">Plein écran</button> <a href="#public">Quitter</a></footer></div>`;
+}
+// pictogramme choisi d'après le nom de l'article (sans accents)
+const PICTOS = [["biere|demi|pression", "🍺"], ["cafe", "☕"], ["\\bthe\\b|chocolat chaud|soupe", "🍵"], ["jus|sirop", "🧃"], ["champagne|cremant", "🥂"], ["\\bvin\\b|rose|rouge|blanc", "🍷"],
+  ["gaufre|gauffre", "🧇"], ["crepe", "🥞"], ["saucisson", "🍖"], ["saucisse|hot ?dog|merguez", "🌭"], ["frite", "🍟"], ["sandwich|croque", "🥪"], ["pizza", "🍕"], ["glace", "🍦"],
+  ["gateau|part|tarte", "🍰"], ["bonbon|confiserie", "🍬"], ["chips|cacahuete", "🥜"], ["\\beau\\b", "💧"], ["coca|soda|limonade|orangina|ice ?tea|boisson", "🥤"]];
+function buvette(el) {
+  const tuiles = (T.buvette || "").split("\n").filter(l => l.trim()).map(l => {
+    const [article, prix = "", choix = ""] = l.split(";").map(x => x.trim());
+    const simple = article.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    const picto = choix || (PICTOS.find(([motif]) => new RegExp(motif).test(simple)) || [0, "🍽️"])[1];
+    return `<div class="tuile"><span>${esc(picto)}</span><b>${esc(article)}</b><em>${esc(prix)}</em></div>`;
+  });
+  el.innerHTML = `<h2>🎉 La buvette</h2>` + (tuiles.length ? `<div class="tuiles">${tuiles.join("")}</div>` : "<p>La carte arrive bientôt.</p>");
 }
 function arbitre(el) {
   const m = T.matchs.find(x => x.t === terrain && !x.fini);
@@ -186,7 +199,7 @@ function gestion(el) {
   <label>Format <select id="fmt">${[["2f", "2 sets (égalité possible)"], ["2", "2 sets gagnants (3e si 1-1)"], ["1", "1 seul set"]].map(([v, t]) => `<option value="${v}" ${v === (T.fixe || !T.gagnants ? "2f" : String(T.gagnants)) ? "selected" : ""}>${t}</option>`).join("")}</select></label><label>Points par set <input type="number" id="pc" value="${T.cible || 11}" min="5"></label>
   <p><button onclick="creer()">Créer le planning</button> <button onclick="renommer()">Renommer les équipes</button> <button onclick="changerFormat()">Changer le format sans effacer les scores</button></p>
   <h2>Phase finale</h2><p><button onclick="phaseFinale()">Créer la phase finale</button> <button onclick="supprimerFinales()">Supprimer la phase finale</button></p>
-  <h2>Buvette</h2><p>Un article par ligne : Café ; 1 €</p><textarea id="buv" rows="5">${esc(T.buvette || "")}</textarea><button onclick="T.buvette=$('#buv').value;publier()">Enregistrer les prix</button>
+  <h2>Buvette</h2><p>Un article par ligne : Café ; 1 €. Pour choisir le dessin : Donut ; 2 € ; 🍩</p><textarea id="buv" rows="5">${esc(T.buvette || "")}</textarea><button onclick="T.buvette=$('#buv').value;publier()">Enregistrer les prix</button>
   <h2>Matchs</h2>` + table(["N°", "Heure", "Terrain", "Match", "Score"], (T.matchs || []).map(m =>
     [m.id + 1, `<input type="time" value="${m.h}" onchange="modifier(${m.id},'h',this.value)">`, `<input type="number" value="${m.t}" min="1" max="${T.nbT}" onchange="modifier(${m.id},'t',+this.value)">`,
      `${m.f ? m.f + " : " : ""}${nom(m.a)} contre ${nom(m.b)}`, `<input value="${sets(m)}" placeholder="11-8, 9-11" onchange="modifier(${m.id},'sets',this.value)">`]));
