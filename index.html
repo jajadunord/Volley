@@ -1,7 +1,7 @@
 <!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Tournoi de volley</title><link rel="stylesheet" href="style.css?v=7">
+<title>Tournoi de volley</title><link rel="stylesheet" href="style.css?v=8">
 <h1>Tournoi de volley</h1>
-<nav class="bas"><a href="#public"><span>🏐</span>Public</a><a href="#equipes"><span>👥</span>Équipes</a><a href="#buvette"><span>🍺</span>Buvette</a><a href="#arbitre"><span>🏁</span>Arbitre</a><a href="#gestion"><span>⚙️</span>Gestion</a><a href="#ecran"><span>📺</span>Écran</a><a href="match.html"><span>⏱️</span>Match</a></nav>
+<nav class="bas"><a href="#public"><span>🏐</span>Public</a><a href="#equipes"><span>👥</span>Équipes</a><a href="#buvette"><span>🍺</span>Buvette</a><a href="#ecran"><span>📺</span>Écran</a><a href="match.html"><span>⏱️</span>Match</a><a href="#arbitre" class="prive debut"><span><svg class="sifflet" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 7h12v5h-7a7 7 0 1 1-5-5z" fill="currentColor"/><circle cx="9" cy="14" r="2.5" fill="var(--carte)"/><path d="M5 3l2 3M11 2v3" stroke="currentColor" stroke-width="2"/></svg></span>Arbitre<svg class="cadenas" viewBox="0 0 16 16" aria-label="accès protégé"><path d="M4 8V5a4 4 0 0 1 8 0v3" fill="none" stroke="#e5383b" stroke-width="2.2"/><rect x="2" y="7" width="12" height="9" rx="2" fill="#e5383b"/></svg></a><a href="#gestion" class="prive"><span>⚙️</span>Gestion<svg class="cadenas" viewBox="0 0 16 16" aria-label="accès protégé"><path d="M4 8V5a4 4 0 0 1 8 0v3" fill="none" stroke="#e5383b" stroke-width="2.2"/><rect x="2" y="7" width="12" height="9" rx="2" fill="#e5383b"/></svg></a></nav>
 <p id="etat" hidden></p><main id="vue"></main>
 <script src="config.js"></script>
 <script>
@@ -142,7 +142,7 @@ function ecran(el) {
   }).join("")}<footer><button onclick="document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()">Plein écran</button> <a href="#public">Quitter</a></footer></div>`;
 }
 // pictogramme choisi d'après le nom de l'article (sans accents)
-const PICTOS = [["biere|demi|pression", "🍺"], ["cafe", "☕"], ["\\bthe\\b|chocolat chaud|soupe", "🍵"], ["jus|sirop", "🧃"], ["champagne|cremant", "🥂"], ["\\bvin\\b|rose|rouge|blanc", "🍷"],
+const PICTOS = [["bier+e|demi|pression", "🍺"], ["cafe", "☕"], ["\\bthe\\b|chocolat chaud|soupe", "🍵"], ["jus|sirop", "🧃"], ["champagne|cremant", "🥂"], ["\\bvin\\b|rose|rouge|blanc", "🍷"],
   ["gaufre|gauffre", "🧇"], ["crepe", "🥞"], ["saucisson", "🍖"], ["saucisse|hot ?dog|merguez", "🌭"], ["frite", "🍟"], ["sandwich|croque", "🥪"], ["pizza", "🍕"], ["glace", "🍦"],
   ["gateau|part|tarte", "🍰"], ["bonbon|confiserie", "🍬"], ["chips|cacahuete", "🥜"], ["\\beau\\b", "💧"], ["coca|soda|limonade|orangina|ice ?tea|boisson", "🥤"]];
 function buvette(el) {

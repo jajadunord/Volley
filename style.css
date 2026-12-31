@@ -66,3 +66,7 @@ body:has(nav.bas){padding-bottom:90px}
 .tuile span{font-size:3.8rem;line-height:1.1}
 .tuile b{font-size:1.1rem}
 .tuile em{font:800 1.8rem "Barlow Condensed",sans-serif;background:#fff;border-radius:20px;padding:0 14px}
+nav.bas a.prive{position:relative}
+nav.bas a.debut{border-left:2px solid var(--ligne);border-radius:0;margin-left:4px}
+nav.bas .cadenas{position:absolute;top:0;right:2px;width:13px;height:13px}
+nav.bas .sifflet{width:1.5rem;height:1.5rem;vertical-align:middle}
