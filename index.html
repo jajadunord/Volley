@@ -5,8 +5,14 @@
 <p id="etat" hidden></p><main id="vue"></main>
 <script src="config.js"></script>
 <script>
-let T = {}, filtre = "", terrain = 1, attente = 0, file = Promise.resolve();
-const codes = {};
+// mémoire de cet appareil (peut être indisponible en navigation privée)
+const memo = {
+  lire: c => { try { return localStorage.getItem("volley-" + c) || ""; } catch { return ""; } },
+  ecrire: (c, v) => { try { v ? localStorage.setItem("volley-" + c, v) : localStorage.removeItem("volley-" + c); } catch {} }
+};
+let T = {}, filtre = "", terrain = +memo.lire("terrain") || 1, attente = 0, file = Promise.resolve();
+const codes = { arbitre: memo.lire("arbitre"), gestion: memo.lire("gestion") };
+function oublier(v) { codes[v] = ""; memo.ecrire(v, ""); dessiner(); }
 const vue = () => location.hash.slice(1) || "public";
 const nom = i => esc(T.equipes[i]);
 const sets = m => m.sets.map(s => s.join("-")).join(", ");
@@ -156,7 +162,7 @@ function buvette(el) {
 }
 function arbitre(el) {
   const m = T.matchs.find(x => x.t === terrain && !x.fini);
-  el.innerHTML = `<p><label>Terrain <select onchange="terrain=+this.value;dessiner()">${Array.from({ length: T.nbT }, (_, i) => `<option ${terrain === i + 1 ? "selected" : ""}>${i + 1}</option>`).join("")}</select></label></p>`;
+  el.innerHTML = `<p><label>Terrain <select onchange="terrain=+this.value;memo.ecrire('terrain',this.value);dessiner()">${Array.from({ length: T.nbT }, (_, i) => `<option ${terrain === i + 1 ? "selected" : ""}>${i + 1}</option>`).join("")}</select></label> <button onclick="oublier('arbitre')">Se déconnecter</button></p>`;
   if (!m) { el.innerHTML += "<p>Tous les matchs de ce terrain sont terminés.</p>"; return; }
   const s = m.sets[m.sets.length - 1] || [0, 0];
   el.innerHTML += `<p>${m.h}, arbitre : ${m.arb >= 0 ? nom(m.arb) : "à désigner"}. Sets terminés et en cours : ${sets(m) || "aucun"}</p>
@@ -186,14 +192,18 @@ function sauver(corps) {
   attente++;
   const copie = JSON.parse(JSON.stringify(corps));
   file = file.then(() => envoyer(copie)).then(() => alerte(""))
-    .catch(e => alerte("Non enregistré : " + e.message)).finally(() => attente--);
+    .catch(e => {
+    // code changé entre-temps : on le redemande
+    if (/Code incorrect|Action refusée/.test(e.message)) oublier(corps.action === "score" ? "arbitre" : "gestion");
+    alerte("Non enregistré : " + e.message);
+  }).finally(() => attente--);
 }
 function sauverScore(m) {
   dessiner();
   sauver({ action: "score", code: codes.arbitre, version: T.version, id: m.id, sets: m.sets, fini: m.fini });
 }
 function gestion(el) {
-  el.innerHTML = `<h2>Créer le planning</h2><p>Une équipe par ligne.</p><textarea id="noms" rows="8">${esc((T.equipes || []).join("\n"))}</textarea>
+  el.innerHTML = `<p><button onclick="oublier('gestion')">Se déconnecter</button></p><h2>Créer le planning</h2><p>Une équipe par ligne.</p><textarea id="noms" rows="8">${esc((T.equipes || []).join("\n"))}</textarea>
   <label>Poules <input type="number" id="np" value="${T.poules?.length || 2}" min="1"></label><label>Terrains <input type="number" id="nt" value="${T.nbT || 2}" min="1"></label>
   <label>Début <input type="time" id="deb" value="09:00"></label><label>Minutes par match <input type="number" id="dur" value="20" min="5"></label>
   <label>Format <select id="fmt">${[["2f", "2 sets (égalité possible)"], ["2", "2 sets gagnants (3e si 1-1)"], ["1", "1 seul set"]].map(([v, t]) => `<option value="${v}" ${v === (T.fixe || !T.gagnants ? "2f" : String(T.gagnants)) ? "selected" : ""}>${t}</option>`).join("")}</select></label><label>Points par set <input type="number" id="pc" value="${T.cible || 11}" min="5"></label>
@@ -237,7 +247,7 @@ async function entrer() {
   try {
     const r = await envoyer({ action: "test", code });
     if (v === "gestion" && !r.admin) throw new Error("Code gestionnaire requis");
-    codes[v] = code; alerte(""); dessiner();
+    codes[v] = code; memo.ecrire(v, code); alerte(""); dessiner();
   } catch (e) { alerte(e.message); }
 }
 async function actualiser() {
