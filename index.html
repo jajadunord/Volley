@@ -188,10 +188,26 @@ function terminer(id) {
   if (!m.sets.length) return;
   m.fini = true; sauverScore(m);
 }
+// notifications envoyées depuis cet appareil : le quota ntfy est celui de sa connexion
+function notifier(r) {
+  if (!r.ntfy) return;
+  (r.avis || []).forEach(async n => {
+    for (let essai = 1; essai <= 2; essai++) {
+      try {
+        const rep = await fetch(r.ntfy.serveur, { method: "POST",
+          headers: r.ntfy.jeton ? { Authorization: "Bearer " + r.ntfy.jeton } : {},
+          body: JSON.stringify({ topic: r.ntfy.sujet, title: n.title, message: n.message, tags: ["volleyball"] }) });
+        if (rep.ok) return;
+        if (essai === 2) alerte("Score enregistré, mais notification refusée (" + rep.status + ").");
+      } catch { if (essai === 2) alerte("Score enregistré, mais notification non envoyée."); }
+      await new Promise(ok => setTimeout(ok, 5000));
+    }
+  });
+}
 function sauver(corps) {
   attente++;
   const copie = JSON.parse(JSON.stringify(corps));
-  file = file.then(() => envoyer(copie)).then(() => alerte(""))
+  file = file.then(() => envoyer(copie)).then(r => { alerte(""); notifier(r); })
     .catch(e => {
     // code changé entre-temps : on le redemande
     if (/Code incorrect|Action refusée/.test(e.message)) oublier(corps.action === "score" ? "arbitre" : "gestion");

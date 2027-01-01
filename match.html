@@ -59,11 +59,27 @@ function chrono() {
   e.textContent = M.fini ? "Match terminé" : p ? `${p.nom} : ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}` : "";
 }
 function pause(nom, sec) { M.pause = { nom, fin: Date.now() + sec * 1000 }; }
+// notifications envoyées depuis cet appareil : le quota ntfy est celui de sa connexion
+function notifier(r) {
+  if (!r.ntfy) return;
+  (r.avis || []).forEach(async n => {
+    for (let essai = 1; essai <= 2; essai++) {
+      try {
+        const rep = await fetch(r.ntfy.serveur, { method: "POST",
+          headers: r.ntfy.jeton ? { Authorization: "Bearer " + r.ntfy.jeton } : {},
+          body: JSON.stringify({ topic: r.ntfy.sujet, title: n.title, message: n.message, tags: ["volleyball"] }) });
+        if (rep.ok) return;
+        if (essai === 2) alerte("Score enregistré, mais notification refusée (" + rep.status + ").");
+      } catch { if (essai === 2) alerte("Score enregistré, mais notification non envoyée."); }
+      await new Promise(ok => setTimeout(ok, 5000));
+    }
+  });
+}
 function publier(redessiner = true) {
   if (redessiner) dessiner();
   attente++;
   const etat = JSON.parse(JSON.stringify(M));
-  file = file.then(() => envoyer({ action: "match", code, etat })).then(() => alerte(""))
+  file = file.then(() => envoyer({ action: "match", code, etat })).then(r => { alerte(""); notifier(r); })
     .catch(e => {
     if (e.message === "Code incorrect") deconnecter();
     alerte("Non enregistré : " + e.message);
